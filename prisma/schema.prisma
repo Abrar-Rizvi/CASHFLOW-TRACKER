@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+  
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Profile {
+  id        String   @id @default(uuid()) @db.Uuid
+  fullName  String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  beneficiaries Beneficiary[]
+  categories    Category[]
+  expenses      Expense[]
+  incomes       Income[]
+}
+
+model Beneficiary {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Expense {
+  id            String   @id @default(uuid()) @db.Uuid
+  amount        Decimal  @db.Decimal(12, 2)
+  description   String?
+  expenseDate   DateTime @db.Date
+  userId        String   @db.Uuid
+  beneficiaryId String   @db.Uuid
+  categoryId    String   @db.Uuid
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user        Profile     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  beneficiary Beneficiary @relation(fields: [beneficiaryId], references: [id])
+  category    Category    @relation(fields: [categoryId], references: [id])
+
+  @@index([userId])
+  @@index([beneficiaryId])
+  @@index([categoryId])
+  @@index([userId, expenseDate])
+}
+
+model Income {
+  id         String   @id @default(uuid()) @db.Uuid
+  amount     Decimal  @db.Decimal(12, 2)
+  source     String
+  incomeDate DateTime @db.Date
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, incomeDate])
+}
